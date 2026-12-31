@@ -2,7 +2,8 @@ import math
 
 import pytest
 
-from ranking import bm25_score, tfidf_score, count_score, rank
+from indexer import build_index_from_texts
+from ranking import SCORERS, bm25_score, champion_lists, count_score, rank, tfidf_score, top_k
 
 # Tiny corpus (see conftest.py):
 #   0 a.txt  "cat dog"        length 2
@@ -85,3 +86,78 @@ def test_rank_repeated_query_word_counted_once(idx):
 
 def test_rank_unknown_word_gives_no_results(idx):
     assert rank(idx, ["unicorn"], "bm25") == []
+
+
+### Vector space model, cosine with lnc.ltc (IIR 6.3, 6.4.3)
+def test_cosine_scores_between_0_and_1(idx):
+    for docID, score in rank(idx, ["cat", "fish"], "cosine"):
+        assert 0 < score <= 1 + 1e-9
+
+
+def test_cosine_doc_equal_to_query_wins():
+    idx = build_index_from_texts({"a": "red apple", "b": "red red car", "c": "green apple tree"})
+    assert rank(idx, ["green", "apple", "tree"], "cosine")[0][0] == 2
+
+
+def test_cosine_hand_computed(idx):
+    # query "fish" -> only doc 1. Doc 1 lnc: cat 1+ln2, fish 1 -> norm sqrt((1+ln2)^2 + 1)
+    # query ltc: fish -> normalised to 1. score = 1 / norm
+    expected = 1 / math.sqrt((1 + math.log(2)) ** 2 + 1)
+    assert rank(idx, ["fish"], "cosine") == [(1, pytest.approx(expected))]
+
+
+### Binary independence model (IIR 11.3): RSV = sum of log((N - df + .5) / (df + .5))
+def test_bim_rsv(idx):
+    assert rank(idx, ["fish"], "bim") == [(1, pytest.approx(math.log(2.5 / 1.5)))]
+
+
+### Query likelihood language models (IIR 12.2)
+def test_lm_scores_are_log_probabilities(idx):
+    for method in ("lm_jm", "lm_dir"):
+        for _, score in rank(idx, ["cat", "fish"], method):
+            assert score < 0
+
+
+def test_lm_jm_hand_computed(idx):
+    # P(fish|d1) = .5 * 1/3 + .5 * 1/6 = 0.25 ; collection has 6 tokens
+    assert rank(idx, ["fish"], "lm_jm") == [(1, pytest.approx(math.log(0.25)))]
+
+
+def test_lm_doc_with_more_query_terms_wins(idx):
+    for method in ("lm_jm", "lm_dir"):
+        assert rank(idx, ["cat", "fish"], method)[0][0] == 1
+
+
+### Top-K with a heap (IIR 7.1)
+def test_top_k_equals_sorted_slice(idx):
+    for method in SCORERS:
+        full = rank(idx, ["cat", "dog", "fish", "bird"], method)
+        assert rank(idx, ["cat", "dog", "fish", "bird"], method, k=2) == full[:2]
+
+
+def test_top_k_function():
+    assert top_k({1: 0.5, 2: 0.9, 3: 0.5}, 2) == [(2, 0.9), (1, 0.5)]
+
+
+### Champion lists (IIR 7.1.3): only the r best docs per term are candidates
+def test_champion_lists_keep_highest_tf(idx):
+    assert champion_lists(idx, 1)["cat"] == [1]
+
+
+def test_champion_ranking_is_subset(idx):
+    full = {d for d, _ in rank(idx, ["cat"], "bm25")}
+    fast = {d for d, _ in rank(idx, ["cat"], "bm25", champions=1)}
+    assert fast == {1} and fast <= full
+
+
+### Edge cases
+@pytest.mark.parametrize("method", list(SCORERS))
+def test_empty_query_gives_nothing(idx, method):
+    assert rank(idx, [], method) == []
+
+
+@pytest.mark.parametrize("method", list(SCORERS))
+def test_scores_finite_with_empty_doc(method):
+    idx = build_index_from_texts({"a": "", "b": "cat", "c": "cat dog"})
+    for _, score in rank(idx, ["cat", "unknown"], method):
+        assert math.isfinite(score)
