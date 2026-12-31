@@ -1,6 +1,6 @@
 import pytest
 
-from tokenizer import tokenize
+from tokenizer import tokenize, analyze
 
 
 def test_lowercases_words():
@@ -24,9 +24,22 @@ def test_empty_text_gives_no_words():
     assert tokenize("!!! ...") == []
 
 
-# Known limitation (roadmap step 5): the regex only keeps a-z and 0-9,
-# so non-English words disappear. xfail = "we expect this to fail for now".
-# When it starts passing, pytest will tell us, and we remove the mark.
-@pytest.mark.xfail(reason="tokenizer drops non-Latin letters", strict=True)
 def test_keeps_cyrillic_words():
-    assert tokenize("Привет мир") == ["привет", "мир"]
+    assert tokenize("Привет, мир!") == ["привет", "мир"]
+
+
+def test_underscore_splits_words():
+    assert tokenize("snake_case") == ["snake", "case"]
+
+
+### analyze(): tokenize -> drop stop words -> stem (same for docs and queries)
+def test_analyze_default_is_plain_tokenize():
+    assert analyze("The Cats") == ["the", "cats"]
+
+
+def test_analyze_stop_and_stem():
+    assert analyze("The cats are running", stem=True, stop=True) == ["cat", "run"]
+
+
+def test_analyze_only_stop_words_gives_nothing():
+    assert analyze("the a is", stop=True) == []
