@@ -115,3 +115,10 @@ def test_evaluate_runs_on_cranfield_format(cran_dir):
     result = evaluate(idx, queries, qrels, "bm25", doc_key=int)
     assert result["MAP"] == pytest.approx(1.0)
     assert set(result) == {"P@10", "R-prec", "MAP", "nDCG@10", "queries"}
+
+
+def test_cranfield_title_not_duplicated(cran_dir):
+    # the .W text of doc 1 already starts with its title
+    docs, _, _ = cranfield.load(cran_dir)
+    assert docs[1].count("slipstream") == 1
+    assert docs[2].count("simple shear flow") == 1

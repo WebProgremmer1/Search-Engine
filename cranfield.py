@@ -30,6 +30,12 @@ def _text(fields, *names):
     return " ".join(" ".join(fields.get(n, [])) for n in names if fields.get(n)).strip()
 
 
+def _doc_text(fields):
+    """Title + text; most .W fields already begin with the title, so don't repeat it."""
+    title, text = _text(fields, "T"), _text(fields, "W")
+    return text if text.startswith(title) else f"{title} {text}".strip()
+
+
 def load(directory=DEFAULT_DIR):
     """Returns (docs {id: text}, queries {1..n: text}, qrels {query: {doc: grade}}).
 
@@ -38,7 +44,7 @@ def load(directory=DEFAULT_DIR):
     grades 4..1 (grade = 5 - code); code -1 ("no relevance") is dropped.
     """
     directory = Path(directory)
-    docs = {i: _text(f, "T", "W") for i, f in _records(directory / "cran.all.1400")}
+    docs = {i: _doc_text(f) for i, f in _records(directory / "cran.all.1400")}
     queries = {n: _text(f, "W")
                for n, (_, f) in enumerate(_records(directory / "cran.qry"), start=1)}
 

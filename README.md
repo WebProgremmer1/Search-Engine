@@ -83,7 +83,46 @@ python cli.py search "boundary layer" --corpus cranfield
 
 ## Results on Cranfield
 
-Not measured yet: the collection is not downloaded.
+All 225 queries, `python cli.py evaluate --feedback --compare-stemming`
+(whole run: about 8 seconds). "stem+stop" means the Porter stemmer is on and
+stop words are removed.
+
+| method | stem+stop | P@10 | R-prec | MAP | nDCG@10 |
+|---|---|---|---|---|---|
+| count | yes | 0.133 | 0.147 | 0.165 | 0.195 |
+| tfidf | yes | 0.208 | 0.269 | 0.274 | 0.322 |
+| cosine | yes | 0.235 | 0.296 | 0.304 | 0.349 |
+| bim | yes | 0.179 | 0.241 | 0.242 | 0.282 |
+| bm25 | yes | 0.238 | 0.312 | 0.309 | 0.359 |
+| lm_jm | yes | 0.220 | 0.282 | 0.285 | 0.342 |
+| lm_dir | yes | 0.201 | 0.251 | 0.262 | 0.308 |
+| bm25+PRF | yes | 0.247 | 0.299 | 0.311 | 0.352 |
+| count | no | 0.024 | 0.022 | 0.026 | 0.028 |
+| tfidf | no | 0.189 | 0.229 | 0.232 | 0.279 |
+| cosine | no | 0.216 | 0.275 | 0.275 | 0.326 |
+| bim | no | 0.171 | 0.207 | 0.209 | 0.245 |
+| bm25 | no | 0.218 | 0.272 | 0.267 | 0.320 |
+| lm_jm | no | 0.199 | 0.255 | 0.247 | 0.302 |
+| lm_dir | no | 0.186 | 0.230 | 0.233 | 0.276 |
+| bm25+PRF | no | 0.235 | 0.280 | 0.290 | 0.334 |
+
+What the numbers show:
+- **Weighting matters most.** Raw counts are worst. Adding idf (tf-idf) is the biggest
+  single jump, and BM25 with length normalisation is best (MAP 0.309, in line with
+  published BM25 results on Cranfield).
+- **Stemming + stop words help every model.** BM25's MAP goes from 0.267 to 0.309 with them.
+  Without stop words, COUNT collapses to MAP 0.03, because words like "the" dominate.
+- **BIM is weaker than BM25.** It ignores term frequency and document length, as the book
+  predicts (IIR 11.4).
+- **Dirichlet smoothing is behind Jelinek-Mercer here.** μ = 2000 is large for Cranfield's
+  short abstracts (about 98 tokens after processing).
+- **Pseudo-relevance feedback** (top 10 docs, Rocchio) raises P@10 (0.238 → 0.247) and
+  leaves MAP about the same. Assuming the top 10 are relevant adds some wrong terms.
+
+Index statistics (`python cli.py stats --corpus cranfield`):
+- 1400 documents, 4773 distinct terms
+- Heaps' law fit M = 20.1 · T^0.47, close to the book's b = 0.49
+- variable-byte compression shrinks the positional index to about 26% of the JSON file
 
 ## Tests
 
