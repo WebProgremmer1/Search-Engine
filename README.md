@@ -10,7 +10,7 @@ tested with pytest, and reachable from one command line tool.
 | Ch. | Concept | Code | Try it |
 |----|---------|------|--------|
 | 1 | Inverted index, Boolean retrieval, postings merges (AND / OR / AND NOT), query parser | [indexer.py](indexer.py), [boolean.py](boolean.py) | `cli.py search "python -snake"` |
-| 2 | Unicode tokenizer, stop words, Porter stemmer, positional index, phrase and proximity queries, skip pointers | [tokenizer.py](tokenizer.py), [porter.py](porter.py), [search.py](search.py) | `cli.py search '"machine learning"'`, `cli.py search "python /3 data"` |
+| 2 | Unicode tokenizer, stop words, Porter stemmer, positional index, phrase and proximity queries, skip pointers | [tokenizer.py](tokenizer.py), [porter.py](porter.py), [search.py](search.py) | `cli.py search '"machine learning"'`, `cli.py search "python /5 data"` |
 | 3 | k-gram index, wildcard queries, edit distance, spelling correction, Soundex | [tolerant.py](tolerant.py) | `cli.py wildcard "lea*"`, `cli.py spell pyton` |
 | 4 | SPIMI block indexing with a multiway merge | [spimi.py](spimi.py) | tests |
 | 5 | Gaps, variable-byte and γ codes, dictionary as a string, Heaps' and Zipf's laws | [compression.py](compression.py) | `cli.py index --compressed`, `cli.py stats` |
@@ -58,7 +58,7 @@ Python 3.10+; `numpy` is needed only for `lsi`.
 ```bash
 python cli.py search python                       # BM25 over docs/*.txt
 python cli.py search '"machine learning" -book'   # Boolean: phrase, NOT
-python cli.py search "python /3 data"             # proximity
+python cli.py search "python /5 data"             # proximity
 python cli.py search data --rank lm_dir -k 5      # any of 7 ranking models
 python cli.py search pythn                        # "Did you mean: python?"
 python cli.py repl                                # interactive
