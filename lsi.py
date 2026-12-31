@@ -25,7 +25,8 @@ class LSI:
                 self.matrix[self.row[t], column[d]] = self._weight(t, tf)
 
         u, s, vt = np.linalg.svd(self.matrix, full_matrices=False)
-        self.k = min(k, len(s))
+        nonzero = int(np.sum(s > 1e-10 * s[0])) if len(s) and s[0] > 0 else 0
+        self.k = min(k, nonzero)       # zero singular values would divide by 0 in fold()
         self.u, self.sigma, self.vt = u[:, : self.k], s[: self.k], vt[: self.k]
 
     def _weight(self, term, tf):
@@ -42,7 +43,7 @@ class LSI:
         for w in words:
             if w in self.row:
                 q[self.row[w]] += self._weight(w, 1)
-        return (self.u.T @ q) / self.sigma
+        return (self.u.T @ q) / self.sigma if self.k else np.zeros(0)
 
     def search(self, words, k=None):
         """[(docID, cosine in the latent space)], best first."""

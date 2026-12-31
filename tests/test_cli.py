@@ -92,3 +92,9 @@ def test_lsi_word_in_every_document(capsys, corpus):
 
 def test_lsi_no_match_message(capsys, corpus):
     assert "No matches" in run(capsys, "lsi", "unicorn", *corpus)
+
+
+def test_cluster_bad_k_message(capsys):
+    with pytest.raises(SystemExit) as error:
+        cli.main(["cluster", "--k", "40"])
+    assert "between 1 and" in str(error.value)

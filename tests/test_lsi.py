@@ -43,3 +43,11 @@ def test_plain_vector_space_misses_synonym(ships):
 
 def test_unknown_query_gives_nothing(ships):
     assert LSI(ships, k=2).search(["unicorn"]) == []
+
+
+def test_zero_singular_values_dropped():
+    # doc "a" is only stop words -> rank-deficient matrix; scores must stay finite
+    idx = build_index_from_texts({"a": "the of and", "b": "cat dog", "c": "cat cat fish"},
+                                 stem=True, stop=True)
+    results = LSI(idx, k=5, weighting="tf").search(["cat"])
+    assert results and all(np.isfinite(s) for _, s in results)

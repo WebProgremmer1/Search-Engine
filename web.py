@@ -24,7 +24,11 @@ WEB_DIR = Path(__file__).parent / "data" / "web"
 
 ### Shingling and MinHash (IIR 19.6)
 def shingles(tokens, k=4):
-    """Set of k-word shingles (contiguous word sequences)."""
+    """Set of k-word shingles (contiguous word sequences).
+    A document shorter than k words becomes one shingle (the whole document),
+    so two different short documents do not both get an empty set."""
+    if len(tokens) < k:
+        return {tuple(tokens)} if tokens else set()
     return {tuple(tokens[i:i + k]) for i in range(len(tokens) - k + 1)}
 
 
@@ -50,7 +54,8 @@ def estimate_jaccard(sig1, sig2):
 
 def near_duplicates(docs, threshold=0.8, k=4):
     """docs: {name: tokens}. Pairs (a, b, estimated Jaccard) above the threshold."""
-    sigs = {name: minhash_signature(shingles(tokens, k)) for name, tokens in docs.items()}
+    sets = {name: shingles(tokens, k) for name, tokens in docs.items()}
+    sigs = {name: minhash_signature(s) for name, s in sets.items() if s}   # skip empty docs
     names = sorted(sigs)
     pairs = []
     for i, a in enumerate(names):

@@ -263,6 +263,8 @@ def cmd_cluster(args):
             gold.append(folder.name)
     idx = build_index_from_texts(texts, stem=True, stop=True)
     vectors = [doc_vectors(idx)[d] for d in sorted(idx.documents)]
+    if not 1 <= args.k <= len(vectors):
+        sys.exit(f"--k must be between 1 and {len(vectors)}")
 
     labels = kmeans(vectors, args.k, seed=args.seed, restarts=args.restarts)
     print(f"k-means (k={args.k}): purity {purity(labels, gold):.2f}, "

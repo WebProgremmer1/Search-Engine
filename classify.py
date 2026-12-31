@@ -89,6 +89,10 @@ def _cosine(a, b):
     return sum(w * b.get(t, 0.0) for t, w in a.items())
 
 
+def _distance2(a, b):
+    return sum((a.get(t, 0.0) - b.get(t, 0.0)) ** 2 for t in set(a) | set(b))
+
+
 class RocchioClassifier:
     """Nearest centroid (IIR Figure 14.4)."""
 
@@ -106,7 +110,7 @@ class RocchioClassifier:
 
     def predict(self, tokens):
         q = _vector(tokens, self.idf)
-        return max(self.classes, key=lambda c: _cosine(q, self.centroids[c]))
+        return min(self.classes, key=lambda c: _distance2(q, self.centroids[c]))
 
 
 class KNNClassifier:

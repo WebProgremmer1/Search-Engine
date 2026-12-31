@@ -63,3 +63,13 @@ def test_classifiers_accurate_on_labeled_corpus(make):
     docs, labels = load_labeled()
     assert len(set(labels)) == 3
     assert leave_one_out(make, docs, labels) >= 0.8
+
+
+def test_rocchio_uses_nearest_centroid_by_distance():
+    # IIR Figure 14.4 picks the centroid at the smallest Euclidean distance.
+    # q = (.5,.5,.5,.5): dot product prefers A (.5 vs .4), distance prefers B (.52 vs 1.0)
+    clf = RocchioClassifier()
+    clf.idf = {"e1": 1.0, "e2": 1.0, "e3": 1.0, "e4": 1.0}
+    clf.classes = ["A", "B"]
+    clf.centroids = {"A": {"e1": 1.0}, "B": {"e2": 0.4, "e3": 0.4}}
+    assert clf.predict(["e1", "e2", "e3", "e4"]) == "B"

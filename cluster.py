@@ -24,6 +24,8 @@ def _mean(points):
 def kmeans(points, k, seed=0, iterations=50, restarts=1):
     """Cluster labels 0..k-1. With restarts > 1, run from several random seeds and
     keep the clustering with the lowest RSS (IIR 16.4: k-means finds a local minimum)."""
+    if not 1 <= k <= len(points):
+        raise ValueError(f"k must be between 1 and {len(points)}")
     runs = [_kmeans_once(points, k, seed + r, iterations) for r in range(restarts)]
     return min(runs, key=lambda labels: rss(points, labels))
 
@@ -53,8 +55,9 @@ def rss(points, labels):
 
 
 ### Hierarchical agglomerative clustering (IIR Figure 17.2, naive O(N^3))
-# similarity = minus Euclidean distance; for unit-length document vectors this
-# orders pairs exactly like cosine similarity.
+# single / complete link: similarity = minus Euclidean distance; for unit-length
+# document vectors this orders pairs exactly like cosine similarity.
+# average link (GAAC) uses dot products, so it expects unit-length vectors.
 def hac(points, link="single"):
     """Returns merges [(cluster_a, cluster_b, similarity)]; merged cluster i gets id n + i."""
     n = len(points)
@@ -63,12 +66,20 @@ def hac(points, link="single"):
     merges = []
 
     def linkage(a, b):
+        if link == "average":
+            # GAAC (IIR eq. 17.3): mean dot product over ALL distinct pairs of the
+            # merged cluster, = (|sum of vectors|^2 - sum of |v|^2) / (N (N - 1))
+            members = clusters[a] + clusters[b]
+            total = Counter()
+            for i in members:
+                total.update(points[i])
+            square = sum(v * v for v in total.values())
+            self_sim = sum(sum(v * v for v in points[i].values()) for i in members)
+            return (square - self_sim) / (len(members) * (len(members) - 1))
         pairs = [sim[i][j] for i in clusters[a] for j in clusters[b]]
         if link == "single":
             return max(pairs)              # most similar members
-        if link == "complete":
-            return min(pairs)              # least similar members
-        return sum(pairs) / len(pairs)     # group average
+        return min(pairs)                  # complete link: least similar members
 
     next_id = n
     while len(clusters) > 1:

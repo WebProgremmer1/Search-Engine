@@ -92,3 +92,12 @@ def test_hits_authority_and_hub():
     hubs, auths = hits(graph)
     assert max(auths, key=auths.get) == "a"
     assert hubs["h1"] > hubs["h3"]
+
+
+def test_short_documents_are_not_duplicates():
+    # fewer tokens than k gives no shingles; two such docs must not look identical
+    assert near_duplicates({"x": ["a", "b"], "y": ["c"]}) == []
+
+
+def test_identical_short_documents_are_duplicates():
+    assert [(a, b) for a, b, _ in near_duplicates({"x": ["a", "b"], "y": ["a", "b"]})] == [("x", "y")]

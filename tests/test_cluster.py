@@ -26,7 +26,7 @@ def test_kmeans_k_equals_n():
 
 
 ### Hierarchical agglomerative clustering (IIR chapter 17)
-@pytest.mark.parametrize("link", ["single", "complete", "average"])
+@pytest.mark.parametrize("link", ["single", "complete"])
 def test_hac_separates_blobs(link):
     points, gold = blobs()
     merges = hac(points, link)
@@ -67,3 +67,28 @@ def test_kmeans_restarts_never_worse():
     single = rss(points, kmeans(points, 4, seed=0))
     best = rss(points, kmeans(points, 4, seed=0, restarts=10))
     assert best <= single
+
+
+### Group-average link (IIR eq. 17.3): mean dot product over all pairs of the merged cluster
+def unit(x, y):
+    n = (x * x + y * y) ** 0.5
+    return {"x": x / n, "y": y / n}
+
+
+def test_gaac_separates_directions():
+    points = [unit(1, 0.05), unit(1, 0.1), unit(1, 0.0), unit(0.05, 1), unit(0.1, 1), unit(0, 1)]
+    assert same_partition(cut(hac(points, "average"), 6, 2), [0, 0, 0, 1, 1, 1])
+
+
+def test_gaac_merge_similarity_is_mean_pairwise_dot():
+    points = [unit(1, 0), unit(1, 0.2), unit(0, 1)]
+    a, b, s = hac(points, "average")[0]
+    assert {a, b} == {0, 1}
+    assert s == pytest.approx(points[0]["x"] * points[1]["x"] + points[0]["y"] * points[1]["y"])
+
+
+@pytest.mark.parametrize("k", [0, 9])
+def test_kmeans_rejects_bad_k(k):
+    points, _ = blobs()
+    with pytest.raises(ValueError):
+        kmeans(points, k)
