@@ -1,4 +1,5 @@
-from search import search_and, search_or, phrase_search, first_matching_line
+from search import (search_and, search_or, phrase_search, first_matching_line,
+                    proximity_search, intersect_with_skips)
 
 # Reminder of the tiny corpus (see conftest.py):
 #   0 a.txt  "cat dog"
@@ -64,3 +65,33 @@ def test_first_matching_line(idx):
 
 def test_first_matching_line_missing_file(idx):
     assert first_matching_line(idx, "nope.txt", {"dog"}) == "Preview unavailable."
+
+
+### Positional phrase search never reads the files
+def test_phrase_uses_index_not_files(idx, docs_folder):
+    for f in docs_folder.glob("*.txt"):
+        f.unlink()
+    assert phrase_search(idx, ["cat", "dog"]) == [0]
+
+
+### Proximity: words within k positions of each other (IIR Fig. 2.12)
+def test_proximity_within_one(idx):
+    assert proximity_search(idx, "cat", "fish", 1) == [1]
+
+
+def test_proximity_too_far(idx):
+    assert proximity_search(idx, "fish", "cat", 0) == []
+
+
+def test_proximity_is_symmetric(idx):
+    assert proximity_search(idx, "fish", "cat", 1) == [1]
+
+
+### Skip pointers (IIR 2.3) give the same answer as a plain merge
+def test_skip_intersect_matches_plain():
+    import random
+    rng = random.Random(0)
+    for _ in range(50):
+        a = sorted(rng.sample(range(200), rng.randint(0, 60)))
+        b = sorted(rng.sample(range(200), rng.randint(0, 60)))
+        assert intersect_with_skips(a, b) == sorted(set(a) & set(b))
