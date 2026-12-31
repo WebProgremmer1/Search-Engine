@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Search engine lab</title>
+<link rel="stylesheet" href="style.css?v=7">
+</head>
+<body>
+<div class="shell">
+  <nav class="rail" aria-label="Sections">
+    <div class="brand">
+      <h1>Search engine lab</h1>
+      <p>Built from <cite>Introduction to Information Retrieval</cite></p>
+    </div>
+    <ul role="tablist">
+      <li><button role="tab" data-tab="search" aria-selected="true">Search<span>Chapters 1–2, 6–7, 9, 11–12</span></button></li>
+      <li><button role="tab" data-tab="index">Inside the index<span>Chapters 2–5</span></button></li>
+      <li><button role="tab" data-tab="evaluation">Evaluation<span>Chapter 8</span></button></li>
+      <li><button role="tab" data-tab="classify">Classify and cluster<span>Chapters 13–17</span></button></li>
+      <li><button role="tab" data-tab="web">The web<span>Chapters 19–21</span></button></li>
+    </ul>
+  </nav>
+
+  <main>
+    <!-- SEARCH -->
+    <section id="tab-search" class="tab" role="tabpanel">
+      <form id="search-form" class="searchbar" autocomplete="off">
+        <label class="visually-hidden" for="q">Query</label>
+        <input id="q" name="q" type="search" placeholder='Try: python, "machine learning", python -book, learn /3 fun' autofocus>
+        <button type="submit" class="primary">Search</button>
+      </form>
+      <div class="controls">
+        <div class="segmented" role="radiogroup" aria-label="Collection">
+          <label><input type="radio" name="corpus" value="docs" checked> Sample documents</label>
+          <label><input type="radio" name="corpus" value="cranfield"> Cranfield (1400 abstracts)</label>
+        </div>
+        <label class="select">Ranking
+          <select id="rank"></select>
+        </label>
+        <label class="check"><input type="checkbox" id="stem" checked> Stemming and stop words</label>
+        <label class="check"><input type="checkbox" id="feedback"> Pseudo relevance feedback</label>
+        <label class="check"><input type="checkbox" id="compare"> Compare all rankings</label>
+      </div>
+      <div id="search-examples" class="examples"></div>
+      <div id="pipeline" class="pipeline" aria-live="polite"></div>
+      <div id="search-meta" class="meta"></div>
+      <div id="search-out"></div>
+    </section>
+
+    <!-- INDEX -->
+    <section id="tab-index" class="tab" role="tabpanel" hidden>
+      <header class="tab-head">
+        <h2>Inside the index</h2>
+        <p>Look up any word to see what the positional index stores for it, and how compression shrinks it.</p>
+      </header>
+      <div class="controls">
+        <div class="segmented" role="radiogroup" aria-label="Collection">
+          <label><input type="radio" name="icorpus" value="docs" checked> Sample documents</label>
+          <label><input type="radio" name="icorpus" value="cranfield"> Cranfield</label>
+        </div>
+      </div>
+      <div class="grid-3">
+        <form id="term-form" class="mini">
+          <label for="term">Postings for a word <small>Chapters 2, 5</small></label>
+          <div class="row"><input id="term" value="python"><button>Look up</button></div>
+        </form>
+        <form id="wild-form" class="mini">
+          <label for="wild">Wildcard <small>Chapter 3, k-gram index</small></label>
+          <div class="row"><input id="wild" value="lea*"><button>Match</button></div>
+        </form>
+        <form id="spell-form" class="mini">
+          <label for="spell">Spelling and Soundex <small>Chapter 3</small></label>
+          <div class="row"><input id="spell" value="pyton"><button>Suggest</button></div>
+        </form>
+      </div>
+      <div class="grid-3 results-row">
+        <div id="term-out" class="panel span-2"></div>
+        <div>
+          <div id="wild-out" class="panel"></div>
+          <div id="spell-out" class="panel"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- EVALUATION -->
+    <section id="tab-evaluation" class="tab" role="tabpanel" hidden>
+      <header class="tab-head">
+        <h2>How good is each ranking?</h2>
+        <p>225 Cranfield queries with relevance judgments by hand. Higher is better for every measure.</p>
+      </header>
+      <div id="eval-out"><p class="loading">Running all 225 queries with every ranking. The first time takes about 10 seconds.</p></div>
+      <div id="eval-query" hidden>
+        <h3>One query in detail</h3>
+        <div class="controls">
+          <label class="select wide">Query <select id="qid"></select></label>
+          <label class="select">Ranking <select id="qrank"></select></label>
+        </div>
+        <div class="grid-2">
+          <div id="curve" class="panel"></div>
+          <div id="top10" class="panel"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CLASSIFY -->
+    <section id="tab-classify" class="tab" role="tabpanel" hidden>
+      <header class="tab-head">
+        <h2>Classify and cluster</h2>
+        <p>Trained on 30 short texts about sport, tech and food (in <code>data/classify</code>).</p>
+      </header>
+      <form id="classify-form" class="mini wide-form">
+        <label for="ctext">Write a sentence <small>Chapters 13–14</small></label>
+        <textarea id="ctext" rows="2">The goalkeeper saved a penalty in the final minute</textarea>
+        <div class="row"><button class="primary">Classify</button>
+          <span class="hint">Try: “bake the bread with butter” or “the server software crashed”</span></div>
+      </form>
+      <div id="classify-out" class="grid-2"></div>
+      <h3>Clustering the same 30 texts without labels <small>Chapters 16–17</small></h3>
+      <form id="cluster-form" class="controls">
+        <label class="select">Number of clusters <input id="ck" type="number" min="1" max="30" value="3"></label>
+        <button>Cluster</button>
+      </form>
+      <div id="cluster-out"></div>
+    </section>
+
+    <!-- WEB -->
+    <section id="tab-web" class="tab" role="tabpanel" hidden>
+      <header class="tab-head">
+        <h2>Crawling a small web site</h2>
+        <p>The crawler starts at <code>index.html</code> in <code>data/web</code>, follows links breadth first and obeys <code>robots.txt</code>. Circle size is PageRank.</p>
+      </header>
+      <div id="web-out"></div>
+    </section>
+  </main>
+</div>
+<script src="app.js?v=7"></script>
+</body>
+</html>

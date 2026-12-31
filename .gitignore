@@ -7,3 +7,4 @@ index*.bin
 data/cranfield/
 .DS_Store
 Hack/
+.claude/

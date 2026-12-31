@@ -69,6 +69,30 @@ Add `--no-stem` / `--no-stop` to index without stemming or without removing stop
 words. The index is cached in `index.json` (or `index.bin` after
 `index --compressed`) and rebuilt automatically when a document changes.
 
+## Web app
+
+```bash
+python server.py
+```
+
+Then open http://localhost:8000. It uses only the Python standard library, and every result is
+computed live by the modules above. It has five tabs:
+- **Search:**
+  - Boolean, phrase and proximity queries, with any of the 7 rankings
+  - a strip showing what stemming and stop words did to each query word
+  - the parsed query tree, feedback expansion, "Did you mean…?"
+  - a side-by-side comparison of all rankings
+- **Inside the index:** the postings list and positions for any word, plus its gaps,
+  variable-byte and γ codes, wildcard matches, spelling suggestions and Soundex.
+- **Evaluation:** MAP for every ranking on Cranfield, and the precision-recall curve and judged
+  top 10 for any of the 225 queries.
+- **Classify and cluster:** type a sentence to see the three classifiers' predictions and the
+  Naive Bayes probabilities. Also k-means and hierarchical clustering scores.
+- **The web:** the crawled site as a link graph sized by PageRank, HITS scores, the pages
+  robots.txt blocked, and the near-duplicate pair.
+
+The code is in [api.py](api.py) (JSON functions), [server.py](server.py) and [web/](web/).
+
 ### Cranfield benchmark
 
 `evaluate` and `--corpus cranfield` need the Cranfield collection (1400 abstracts,
