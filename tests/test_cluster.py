@@ -57,3 +57,13 @@ def test_purity_book_example():
 
 def test_rand_index_book_example():
     assert rand_index(CLUSTERS, GOLD) == pytest.approx((20 + 72) / 136)
+
+
+def test_kmeans_restarts_never_worse():
+    import random
+    from cluster import rss
+    rng = random.Random(3)
+    points = [{"x": rng.random(), "y": rng.random()} for _ in range(30)]
+    single = rss(points, kmeans(points, 4, seed=0))
+    best = rss(points, kmeans(points, 4, seed=0, restarts=10))
+    assert best <= single

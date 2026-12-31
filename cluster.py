@@ -21,7 +21,14 @@ def _mean(points):
 
 
 ### k-means (IIR Figure 16.5): assign to nearest centroid, recompute, repeat
-def kmeans(points, k, seed=0, iterations=50):
+def kmeans(points, k, seed=0, iterations=50, restarts=1):
+    """Cluster labels 0..k-1. With restarts > 1, run from several random seeds and
+    keep the clustering with the lowest RSS (IIR 16.4: k-means finds a local minimum)."""
+    runs = [_kmeans_once(points, k, seed + r, iterations) for r in range(restarts)]
+    return min(runs, key=lambda labels: rss(points, labels))
+
+
+def _kmeans_once(points, k, seed, iterations):
     rng = random.Random(seed)
     centroids = [dict(points[i]) for i in rng.sample(range(len(points)), k)]
     labels = None
