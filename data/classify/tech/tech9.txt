@@ -1,0 +1,1 @@
+The robot uses sensors and software to move around the warehouse.

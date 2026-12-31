@@ -1,0 +1,1 @@
+Hackers found a security bug in the browser and the company released a patch.

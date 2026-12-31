@@ -1,0 +1,1 @@
+The app lets users sync files between the phone and the computer over the network.
