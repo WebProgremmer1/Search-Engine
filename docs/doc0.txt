@@ -1,0 +1,5 @@
+Python is a good programming language for beginners.
+Students use Python to build small applications.
+Writing code every day helps develop useful skills.
+
+library good

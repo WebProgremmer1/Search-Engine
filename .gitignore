@@ -1,0 +1,9 @@
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+.superpowers/
+index.json
+index.bin
+data/cranfield/
+.DS_Store
+Hack/
